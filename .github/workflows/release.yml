@@ -36,9 +36,9 @@ jobs:
         id: meta
         run: node scripts/release.mjs verify-tag
       - run: npm ci
+      - run: npm run build
       - run: npm run typecheck
       - run: npm test
-      - run: npm run build
       - name: Build the npm archive
         run: |
           mkdir -p release

@@ -7,13 +7,15 @@ try {
   $releaseDir = Join-Path $projectRoot 'release'
   New-Item -ItemType Directory -Path $releaseDir -Force | Out-Null
   New-Item -ItemType Directory -Path (Join-Path $projectRoot 'artifacts') -Force | Out-Null
+  & npm.cmd run build
+  if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
   & npm.cmd run typecheck
   if ($LASTEXITCODE -ne 0) { throw 'TypeScript check failed.' }
   if (-not $SkipTests) {
     & npm.cmd test -- --reporter=json --outputFile=artifacts/unit-tests.json
     if ($LASTEXITCODE -ne 0) { throw 'Unit tests failed.' }
   }
-  & npm.cmd pack --pack-destination release --silent
+  & npm.cmd pack --ignore-scripts --pack-destination release --silent
   if ($LASTEXITCODE -ne 0) { throw 'Build or npm pack failed.' }
   & node scripts/audit-package.mjs
   if ($LASTEXITCODE -ne 0) { throw 'Package audit failed.' }

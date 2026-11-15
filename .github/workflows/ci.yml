@@ -26,11 +26,19 @@ jobs:
           node-version: '24'
           cache: npm
       - run: npm ci
+      - run: npm run build
       - run: npm run typecheck
       - run: npm test
-      - run: npm run build
       - name: Audit the npm package
         run: |
           mkdir -p release
           npm pack --ignore-scripts --pack-destination release
           node scripts/audit-package.mjs
+      - name: Build the source archive
+        shell: pwsh
+        run: ./scripts/package-source.ps1
+      - name: Verify release assets
+        run: |
+          node scripts/release.mjs assets
+          node scripts/release.mjs verify-assets
+          node scripts/check-release.mjs
