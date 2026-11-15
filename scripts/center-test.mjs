@@ -1,0 +1,160 @@
+import { VERSION } from './project-meta.mjs'
+import { chromium, expect } from '@playwright/test'
+import { openVoiceCenter, expectNoVoiceSettings } from './qa-ui.mjs'
+import { mkdir, writeFile, readFile } from 'node:fs/promises'
+const url = process.env.HARNESS_URL
+if (!url || new URL(url).port !== '3081') throw new Error('Use the isolated QA profile on port 3081.')
+await mkdir('artifacts/center', { recursive: true })
+const browser = await chromium.launch({ channel: 'msedge', headless: true })
+const context = await browser.newContext({ viewport: { width: 1440, height: 1050 }, locale: 'zh-CN', colorScheme: 'dark', permissions: ['clipboard-read', 'clipboard-write'] })
+const page = await context.newPage(), errors = [], report = { version: VERSION, at: new Date().toISOString(), cases: [] }
+page.on('pageerror', error => errors.push(error.message))
+try {
+  await page.goto(url); await page.waitForTimeout(1500)
+  const intro = page.getByRole('button', { name: '继续', exact: true }); if (await intro.isVisible()) await intro.click()
+  await expectNoVoiceSettings(page)
+  await openVoiceCenter(page)
+  const navigation = page.getByRole('tablist', { name: '更好的语音输入管理' })
+  const tabLayout = await navigation.evaluate(node => ({ width: node.clientWidth, tabs: [...node.children].map(tab => ({ left: tab.getBoundingClientRect().left, width: tab.getBoundingClientRect().width, right: tab.getBoundingClientRect().right })), right: node.getBoundingClientRect().right }))
+  expect(Math.max(...tabLayout.tabs.map(tab => tab.width)) - Math.min(...tabLayout.tabs.map(tab => tab.width))).toBeLessThan(1)
+  expect(Math.abs(tabLayout.tabs.at(-1).right - tabLayout.right)).toBeLessThan(2)
+  const duration = page.locator('.vf-duration').last()
+  expect(await duration.locator('small').first().evaluate(n => parseFloat(getComputedStyle(n).fontSize))).toBe(14)
+  expect(await duration.locator('.vf-duration-part>span').first().evaluate(n => parseFloat(getComputedStyle(n).fontSize))).toBeGreaterThanOrEqual(28)
+  await page.getByRole('tab', { name: '词典', exact: true }).click()
+  await expect(page.locator('.vf-term-card').filter({ hasText: /DeepSeek|Harness/ })).toHaveCount(0)
+  await page.getByRole('tab', { name: '洞察', exact: true }).click()
+  await page.screenshot({ path: 'artifacts/center/insights-dark.png', fullPage: true })
+  await page.getByRole('tab', { name: '偏好', exact: true }).click()
+  await expect(page.getByLabel('优化模型', { exact: true })).toBeVisible()
+  await expect(page.getByLabel('优化模型', { exact: true }).locator('option')).not.toHaveCount(1, { timeout: 30000 })
+  await expect(page.getByLabel('推理强度', { exact: true }).locator('option')).toHaveText(['关闭', '轻量 · LOW', '标准 · HIGH', '深入 · MAX'])
+  await expect(page.getByLabel('推理强度', { exact: true })).toHaveValue('low')
+  await expect(page.locator('.vf-info-button')).toHaveCount(4)
+  const info = page.getByRole('button', { name: '上下文增强说明', exact: true })
+  const help = page.locator('.vf-info-popover:popover-open')
+  await info.hover(); await expect(help).toContainText('6000')
+  await info.click(); await page.getByRole('heading', { name: '偏好', exact: true }).hover(); await expect(help).toBeVisible()
+  await page.keyboard.press('Escape'); await expect(help).toHaveCount(0)
+  await page.getByRole('button', { name: '录入听写快捷键', exact: true }).focus(); await info.focus(); await expect(help).toBeVisible(); await page.keyboard.press('Tab'); await expect(help).toHaveCount(0)
+  await page.screenshot({ path: 'artifacts/center/preferences-dark.png', fullPage: true })
+  report.models = await page.getByLabel('优化模型', { exact: true }).locator('option').evaluateAll(nodes => nodes.map(n => ({ value: n.value, label: n.label })))
+  report.cases.push({ name: 'no global voice settings, empty default terms, full-width tabs, small duration units, four accessible info popovers and real model catalog', ok: true })
+  const tab = name => page.getByRole('tab', { name, exact: true }).click()
+  const prefs = page.locator('[data-vf-preferences]'), dictionary = page.locator('[data-vf-dictionary]'), history = page.locator('[data-vf-history]')
+  await page.getByLabel('键入速度基线', { exact: true }).fill('60')
+  if (await page.getByRole('switch', { name: '保存新听写录音', exact: true }).getAttribute('aria-checked') === 'true') await page.getByRole('switch', { name: '保存新听写录音', exact: true }).click()
+  const savePrefs = page.getByRole('button', { name: '保存偏好', exact: true }); if (await savePrefs.isEnabled()) { await savePrefs.click(); await expect(prefs).toContainText('偏好已保存') }
+  await page.getByLabel('键入速度基线', { exact: true }).fill('83')
+  await tab('词典')
+  while (await dictionary.locator('.vf-term-card').filter({ hasText: 'Better Voice QA' }).count()) { await dictionary.locator('.vf-term-card').filter({ hasText: 'Better Voice QA' }).first().click(); await page.getByRole('button', { name: '删除词条', exact: true }).click(); await expect(page.getByRole('dialog')).toBeHidden() }
+  await page.getByRole('button', { name: '新词', exact: true }).click()
+  await expect(page.getByRole('dialog').getByText(/例如/)).toHaveCount(0)
+  expect(await page.getByLabel('标准词', { exact: true }).evaluate(n => parseFloat(getComputedStyle(n).fontSize))).toBeGreaterThanOrEqual(16)
+  await page.getByLabel('标准词', { exact: true }).fill('Better Voice QA')
+  await page.getByLabel('添加别名', { exact: true }).fill('生流'); await page.getByLabel('添加别名', { exact: true }).press('Enter')
+  await page.getByLabel('添加别名', { exact: true }).fill('生留'); await page.getByLabel('添加别名', { exact: true }).press('Enter')
+  await page.getByRole('button', { name: '保存', exact: true }).click()
+  await expect(dictionary.locator('.vf-term-card').filter({ hasText: 'Better Voice QA' })).toBeVisible()
+  await page.getByRole('button', { name: '新词', exact: true }).click(); await page.getByLabel('标准词', { exact: true }).fill('冲突词')
+  await page.getByLabel('添加别名', { exact: true }).fill('生流'); await page.getByRole('button', { name: '保存', exact: true }).click()
+  await expect(page.getByRole('dialog')).toContainText('已属于'); await page.getByRole('button', { name: '取消', exact: true }).click()
+  await page.getByLabel('搜索词典', { exact: true }).fill('生留'); await expect(dictionary.locator('.vf-term-card')).toHaveCount(1)
+  await page.getByLabel('搜索词典', { exact: true }).fill(''); await dictionary.screenshot({ path: 'artifacts/center/dictionary-dark.png' })
+  await tab('偏好'); await expect(page.getByLabel('键入速度基线', { exact: true })).toHaveValue('83')
+  expect(await prefs.locator('.vf-pref-row strong').first().evaluate(n => parseFloat(getComputedStyle(n).fontSize))).toBeGreaterThanOrEqual(16)
+  await page.getByRole('button', { name: '录入听写快捷键', exact: true }).click(); await page.keyboard.press('Control+Alt+Shift+K')
+  await expect(page.getByRole('button', { name: '录入听写快捷键', exact: true })).toContainText('左 Ctrl左 Alt左 ShiftK')
+  await page.getByRole('button', { name: '录入听写快捷键', exact: true }).click(); await page.keyboard.press('Escape')
+  await expect(page.getByRole('button', { name: '录入听写快捷键', exact: true })).toContainText('左 Ctrl左 Alt左 ShiftK')
+  await page.getByRole('button', { name: '录入听写快捷键', exact: true }).click(); await page.keyboard.press('Control+Alt+N')
+  await expect(prefs.locator('.vf-key-picker')).toContainText(/占用|保留/)
+  await page.keyboard.press('Escape')
+  for (const [key, label] of [['ControlLeft', '左 Ctrl'], ['ControlRight', '右 Ctrl'], ['AltLeft', '左 Alt'], ['AltRight', '右 Alt'], ['ShiftLeft', '左 Shift'], ['ShiftRight', '右 Shift'], ['MetaLeft', '左 Win'], ['MetaRight', '右 Win'], ['ControlLeft+ShiftRight', '左 Ctrl右 Shift']]) {
+    await page.getByRole('button', { name: '录入听写快捷键', exact: true }).click(); await page.keyboard.press(key)
+    await expect(page.getByRole('button', { name: '录入听写快捷键', exact: true })).toHaveText(label)
+  }
+  await page.getByRole('button', { name: '恢复左 Alt', exact: true }).click()
+  await page.getByRole('switch', { name: '保存新听写录音', exact: true }).click()
+  await page.getByRole('button', { name: '保存偏好', exact: true }).click(); await expect(prefs).toContainText('偏好已保存')
+  report.cases.push({ name: 'dictionary aliases/search/conflict, unsaved tab preservation, field patches and physical hotkey capture', ok: true })
+  // Populate only this disposable browser's IndexedDB with explicit QA fixtures.
+  const wave = (await readFile('artifacts/speech-fixture.wav')).toString('base64')
+  await page.evaluate(async wave => {
+    const req = indexedDB.open('dsh-better-voice', 3)
+    const db = await new Promise((resolve, reject) => { req.onsuccess = () => resolve(req.result); req.onerror = () => reject(req.error) })
+    const meta = await new Promise(resolve => { const r = db.transaction('meta').objectStore('meta').getAll(); r.onsuccess = () => resolve(r.result) })
+    const scope = meta.find(m => m.id === 'migrated-v3')?.scope; if (!scope) throw new Error('Missing profile scope')
+    const tx = db.transaction(['history', 'recovery', 'metrics', 'audio'], 'readwrite')
+    const today = Date.now()
+    for (let i = 0; i < 55; i++) {
+      const row = { id: 'qa-' + i, scope, createdAt: today - i * 3600000, raw: '嗯，先检查布局，再检查附件，不要删除文件。', text: i === 0 ? '- 检查布局\n- 检查附件\n\n不要删除文件。' : '听写记录 ' + i + '：保留每一个想法，文字可以随时重新优化。', durationMs: 5000 }
+      tx.objectStore('history').put(row)
+      const d = new Date(row.createdAt), day = [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-')
+      tx.objectStore('metrics').put({ id: row.id, scope, createdAt: row.createdAt, day, units: 21, durationMs: 5000 })
+      if (i === 0) { const binary = atob(wave); tx.objectStore('audio').put({ id: row.id, scope, createdAt: row.createdAt, blob: new Blob([Uint8Array.from(binary, c => c.charCodeAt(0))], { type: 'audio/wav' }) }) }
+      if (i === 1) tx.objectStore('recovery').put({ ...row, context: { before: '', after: '' }, segments: [{ audio: wave, durationMs: 5000, text: row.raw }], parts: [{ source: row.raw, error: 'QA offline' }], message: '优化未完成，原文已保留' })
+    }
+    await new Promise((resolve, reject) => { tx.oncomplete = resolve; tx.onerror = () => reject(tx.error) }); db.close()
+  }, wave)
+  await page.reload(); await openVoiceCenter(page)
+  await tab('洞察'); await expect(page.locator('.vf-stat-card').first()).toContainText('1.2K')
+  await expect(page.locator('.vf-heatmap button')).toHaveCount(182)
+  await page.locator('[data-vf-insights]').screenshot({ path: 'artifacts/center/insights-populated-dark.png' })
+  const activeDay = page.locator('.vf-heatmap button:not([data-level="0"])').last(); const selectedDay = await activeDay.getAttribute('data-day'); await activeDay.click()
+  await expect(history).toBeVisible(); await expect(history.locator('.vf-date-filter')).toContainText(selectedDay)
+  await history.locator('.vf-date-filter').click(); await expect(history.locator('.vf-history-row')).toHaveCount(50)
+  await page.getByRole('button', { name: '加载更多', exact: true }).click(); await expect(history.locator('.vf-history-row')).toHaveCount(55)
+  await expect(history.locator('[data-entry-id="qa-1"]')).toHaveCount(1)
+  await page.getByRole('button', { name: '待处理', exact: true }).click(); await expect(history.locator('.vf-history-row')).toHaveCount(1)
+  await expect(page.getByRole('button', { name: '重试优化', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: '全部', exact: true }).click(); await page.getByLabel('搜索历史', { exact: true }).fill('听写记录 54')
+  await expect(history.locator('.vf-history-row')).toHaveCount(1); await page.getByLabel('搜索历史', { exact: true }).fill('')
+  const first = history.locator('[data-entry-id="qa-0"]'); await first.hover(); await first.getByRole('button', { name: '复制听写文字', exact: true }).click()
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('检查附件')
+  await first.getByLabel('更多听写操作', { exact: true }).click()
+  const downloadEvent = page.waitForEvent('download'); await first.getByRole('button', { name: '下载录音', exact: true }).click(); const download = await downloadEvent
+  await download.saveAs('artifacts/center/archive-download.wav')
+  await first.getByLabel('更多听写操作', { exact: true }).click()
+  await history.screenshot({ path: 'artifacts/center/history-dark.png' })
+  report.cases.push({ name: 'real IndexedDB heatmap/date navigation, 50-row pagination, merged recovery, search, clipboard and WAV download', ok: true })
+  const counts = () => page.evaluate(async () => {
+    const req = indexedDB.open('dsh-better-voice', 3), db = await new Promise(resolve => { req.onsuccess = () => resolve(req.result) }), tx = db.transaction(['history', 'metrics', 'recovery'])
+    const values = await Promise.all(['history', 'metrics', 'recovery'].map(name => new Promise(resolve => { const r = tx.objectStore(name).count(); r.onsuccess = () => resolve(r.result) }))); db.close(); return values
+  })
+  await tab('偏好'); await expect(page.getByLabel('键入速度基线', { exact: true })).toHaveValue('83')
+  await expect(page.getByLabel('推理强度', { exact: true })).toHaveValue('low')
+  await expect(page.getByLabel('推理强度', { exact: true })).toContainText('LOW')
+  await page.getByText('优化提示词与试运行', { exact: true }).click()
+  await page.getByRole('button', { name: '恢复默认提示词', exact: true }).click()
+  await page.getByText('预览最终提示词', { exact: true }).click(); await expect(prefs.locator('.vf-prompt-preview')).toContainText('6000')
+  const before = await counts(), longRequest = await readFile('tests/fixtures/long-request.txt', 'utf8')
+  await page.getByLabel('样例口述', { exact: true }).fill(longRequest)
+  await page.getByRole('button', { name: '试运行', exact: true }).click()
+  await expect(prefs.locator('.vf-trial-result')).toBeVisible({ timeout: 150000 })
+  const result = await prefs.locator('.vf-trial-result').innerText()
+  const badge = prefs.locator('[data-vf-scene]')
+  report.longTrial = { input: longRequest, output: result, scene: await badge.getAttribute('data-vf-scene'), analysis: await badge.getAttribute('data-vf-analysis'), examplesUsed: Number(await badge.getAttribute('data-vf-examples')) }
+  if (!/^\s*[-*] /mu.test(result) || !/^\s*[1-9][.、] /mu.test(result) || ['6000', '30', '26', '50', '90', 'high', '自然段', '有序列表', '无序列表', 'Agent'].some(value => !result.includes(value))) throw new Error('Long request lost lists or constraints: ' + result)
+  expect(await counts()).toEqual(before)
+  await page.screenshot({ path: 'artifacts/center/trial-dark.png', fullPage: true })
+  report.cases.push({ name: 'real Harness low-effort long-request trial preserves conditions and lists; no history/statistics side effects', ok: true })
+  for (const scheme of ['light', 'dark']) {
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: 'reduce' })
+    for (const name of ['洞察', '历史', '词典', '偏好']) { await tab(name); await page.locator('[data-vf-center]').screenshot({ path: `artifacts/center/${name}-${scheme}.png` }) }
+  }
+  for (const width of [480, 390]) {
+    await page.setViewportSize({ width, height: 900 })
+    for (const name of ['洞察', '历史', '词典', '偏好']) {
+      await tab(name)
+      const overflow = await page.locator('[data-vf-center]').evaluate(n => ({ width: n.clientWidth, scroll: n.scrollWidth, right: n.getBoundingClientRect().right, window: innerWidth }))
+      if (overflow.scroll > overflow.width + 2 || overflow.right > overflow.window + 1) throw new Error('Narrow layout overflow: ' + name + JSON.stringify(overflow))
+      await page.screenshot({ path: `artifacts/center/${name}-narrow-${width}.png`, fullPage: true })
+    }
+  }
+  report.cases.push({ name: 'four pages in dark/light themes, reduced motion and narrow window', ok: true })
+  if (errors.length) throw new Error(errors.join('; '))
+  console.log(JSON.stringify({ models: report.models, cases: report.cases, longTrial: report.longTrial }, null, 2))
+} catch (error) {
+  report.error = error.message; console.log('BODY:', (await page.locator('body').innerText()).slice(-4000)); await page.screenshot({ path: 'artifacts/center/failure.png', fullPage: true }); throw error
+} finally { report.errors = errors; await writeFile('artifacts/center/report.json', JSON.stringify(report, null, 2)); await context.close(); await browser.close() }

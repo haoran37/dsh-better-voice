@@ -1,0 +1,137 @@
+{
+  "name": "dsh-better-voice",
+  "version": "1.0.0",
+  "description": "DeepSeek Harness 语音输入插件：DeepSeek 原生 ASR、自动 AI 优化、光标回填与长录音恢复。复用宿主凭据和模型，配置 Key 后即插即用。",
+  "icon": "./icon.svg",
+  "type": "module",
+  "license": "Apache-2.0",
+  "author": { "name": "haoran37", "url": "https://github.com/haoran37" },
+  "repository": { "type": "git", "url": "git+https://github.com/haoran37/dsh-better-voice.git" },
+  "homepage": "https://github.com/haoran37/dsh-better-voice#readme",
+  "bugs": { "url": "https://github.com/haoran37/dsh-better-voice/issues" },
+  "publishConfig": { "access": "public", "registry": "https://registry.npmjs.org" },
+  "keywords": ["dsh-plugin", "deepseek-harness", "deepseek-harness-plugin", "dsh", "voice-input", "dictation", "speech-to-text", "asr"],
+  "engines": {
+    "node": ">=22.12",
+    "dsh": "0.2.2-rc.3"
+  },
+  "exports": {
+    "./package.json": "./package.json",
+    "./locale/*.json": "./locale/*.json",
+    ".": {
+      "types": "./lib/types/host/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./client": "./lib/client.js",
+    "./types": {
+      "types": "./lib/types/shared.d.ts",
+      "default": "./lib/shared.js"
+    },
+    "./typert": {
+      "types": "./lib/typert.host.d.ts",
+      "default": "./lib/typert.host.js"
+    },
+    "./remote": {
+      "types": "./lib/typert.remote-client.d.ts",
+      "default": "./lib/typert.remote-client.js"
+    }
+  },
+  "files": [
+    "lib",
+    "lib/typert.host.js",
+    "lib/typert.host.d.ts",
+    "lib/typert.remote-client.js",
+    "lib/typert.remote-client.d.ts",
+    "lib/typert.remote-client.d.ts.map",
+    "src",
+    "cordis.patch.yml",
+    "README.md",
+    "README.en.md",
+    "CHANGELOG.md",
+    "docs",
+    "LICENSE",
+    "NOTICE",
+    "icon.svg",
+    "icon.ico",
+    "locale"
+  ],
+  "dsh": {
+    "title": {
+      "zh": "更好的语音输入",
+      "en": "Better Voice"
+    },
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": [
+        "@deepseek-ai/dsh-api-remotes",
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-plugin-manager",
+        "@deepseek-ai/dsh-client-shortcuts"
+      ]
+    }
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:browser": "node scripts/browser-test.mjs",
+    "test:center": "node scripts/center-test.mjs",
+    "test:shortcuts": "node scripts/shortcut-browser-test.mjs",
+    "test:recovery": "node scripts/recovery-test.mjs",
+    "test:motion": "node scripts/animation-test.mjs",
+    "test:layout": "node scripts/input-layout-test.mjs",
+    "test:long": "node scripts/long-recording-test.mjs",
+    "demo": "node scripts/demo.mjs",
+    "smoke:api": "node scripts/api-smoke.mjs",
+    "assets:icon": "node scripts/build-icon.mjs",
+    "media:capture": "node scripts/capture-media.mjs",
+    "media:render": "node scripts/render-media.mjs",
+    "media:cover": "node scripts/build-social.mjs",
+    "release:check": "node scripts/check-release.mjs",
+    "prepack": "npm run build"
+  },
+  "peerDependencies": {
+    "@deepseek-ai/cordis": "~4.1.0",
+    "@deepseek-ai/dsh-credentials": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-llm": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-session": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-settings": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-typert-protocol": "0.2.2-rc.3",
+    "@deepseek-ai/schemastery": "~3.19.0"
+  },
+  "devDependencies": {
+    "@deepseek-ai/cordis": "~4.1.0",
+    "@deepseek-ai/dsh": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-api-remotes": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-client-locale": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-client-shortcuts": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-client-ui-conversation": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-client-ui-plugin-manager": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-client-ui-renderer": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-client-ui-slots": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-credentials": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-llm": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-session": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-settings": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-typert-generator": "0.2.2-rc.3",
+    "@deepseek-ai/dsh-typert-protocol": "0.2.2-rc.3",
+    "@deepseek-ai/schemastery": "~3.19.0",
+    "@playwright/test": "^1.56.0",
+    "@types/node": "^24.0.0",
+    "@types/react": "^18.3.0",
+    "@types/react-dom": "^18.3.0",
+    "esbuild": "^0.25.0",
+    "fake-indexeddb": "^6.2.8",
+    "pnpm": "^10.34.9",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.0"
+  },
+  "dependencies": {
+    "zod": "4.6.6"
+  }
+}

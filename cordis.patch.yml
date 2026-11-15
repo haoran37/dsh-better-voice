@@ -1,0 +1,7 @@
+# Disable the optional built-in microphone frontend, preserving its providers.
+# A missing-target warning is harmless when that bundle has never been enabled.
+- id: ui-voice-input
+  disabled: true
+- insert:
+    - id: better-voice
+      name: dsh-better-voice

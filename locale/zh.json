@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "更好的语音输入",
+    "description": "基于 DeepSeek 原生语音识别 API 的 Harness 听写插件。复用宿主凭据与模型，配置 Key 后即插即用；自动清理口误、组织段落与列表，支持光标回填、长录音分段、失败恢复和个人词典。",
+    "detail": "docs/DETAIL.zh.md"
+  }
+}

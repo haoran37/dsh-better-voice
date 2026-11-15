@@ -1,0 +1,7 @@
+Better Voice (dsh-better-voice)
+Copyright 2026 haoran37
+
+Licensed under the Apache License, Version 2.0.
+
+Third-party components retain their respective licenses. Built packages include
+the generated DeepSeek Harness runtime notice in lib/third-party/.

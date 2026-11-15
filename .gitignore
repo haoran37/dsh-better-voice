@@ -1,0 +1,12 @@
+node_modules/
+lib/
+.demo/
+.reference/
+.codegen/
+artifacts/
+release/
+*.tgz
+.env
+.env.*
+.npmrc
+.npmrc.*

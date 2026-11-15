@@ -1,0 +1,127 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  RELEASE_TAG: ${{ github.ref_name }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      commit: ${{ steps.meta.outputs.commit }}
+      package_file: ${{ steps.meta.outputs.package_file }}
+      dist_tag: ${{ steps.meta.outputs.dist_tag }}
+      prerelease: ${{ steps.meta.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Verify version and main ancestry
+        id: meta
+        run: node scripts/release.mjs verify-tag
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - name: Build the npm archive
+        run: |
+          mkdir -p release
+          npm pack --ignore-scripts --pack-destination release
+          node scripts/audit-package.mjs
+      - name: Build the source archive
+        shell: pwsh
+        run: ./scripts/package-source.ps1
+      - name: Prepare and verify release assets
+        run: |
+          node scripts/release.mjs assets
+          node scripts/release.mjs verify-assets
+          node scripts/check-release.mjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-assets
+          path: release/
+          if-no-files-found: error
+          retention-days: 14
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: npm
+      url: https://www.npmjs.com/package/dsh-better-voice
+    permissions:
+      contents: write
+      id-token: write
+    env:
+      PACKAGE_FILE: ${{ needs.build.outputs.package_file }}
+      DIST_TAG: ${{ needs.build.outputs.dist_tag }}
+      PRERELEASE: ${{ needs.build.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.build.outputs.commit }}
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: '24'
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-assets
+          path: release/
+      - name: Verify the exact archives built above
+        run: |
+          node scripts/release.mjs verify-assets
+          node scripts/audit-package.mjs
+      - name: Check whether this version is already published
+        id: npm
+        run: node scripts/release.mjs npm-status
+      # First publication uses the repository secret NPM_TOKEN.
+      # After configuring an npm trusted publisher for release.yml / environment npm,
+      # set the repository variable NPM_AUTH_MODE=trusted to use OIDC instead.
+      - name: Publish with npm Access Token
+        if: steps.npm.outputs.exists != 'true' && vars.NPM_AUTH_MODE != 'trusted'
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if [ -z "$NODE_AUTH_TOKEN" ]; then
+            echo '::error::Add the NPM_TOKEN repository Actions secret before pushing a release tag.'
+            exit 1
+          fi
+          npm publish "$PACKAGE_FILE" --access public --ignore-scripts --provenance --tag "$DIST_TAG"
+      - name: Publish with npm trusted publishing
+        if: steps.npm.outputs.exists != 'true' && vars.NPM_AUTH_MODE == 'trusted'
+        run: npm publish "$PACKAGE_FILE" --access public --ignore-scripts --provenance --tag "$DIST_TAG"
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if gh release view "$RELEASE_TAG" --json isDraft --jq '.isDraft' > /tmp/release-draft; then
+            if [ "$(cat /tmp/release-draft)" = 'false' ]; then
+              echo 'This GitHub release is already published.'
+              exit 0
+            fi
+          else
+            gh release create "$RELEASE_TAG" --verify-tag --draft --title "Better Voice $RELEASE_TAG" --notes-file release/RELEASE_NOTES.md --prerelease="$PRERELEASE"
+          fi
+          gh release upload "$RELEASE_TAG" release/*.tgz release/*-source.zip release/SHA256SUMS.txt --clobber
+          gh release edit "$RELEASE_TAG" --draft=false --prerelease="$PRERELEASE"

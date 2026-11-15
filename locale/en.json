@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Better Voice",
+    "description": "Dictation for Harness, powered by DeepSeek’s native speech-to-text API. Reuse your host credentials and models: speak, let AI refine your words, and insert at the cursor. Includes long-recording splitting, recovery, and a personal dictionary.",
+    "detail": "docs/DETAIL.en.md"
+  }
+}
