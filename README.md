@@ -4,7 +4,7 @@
 
 [简体中文](https://github.com/haoran37/dsh-better-voice/blob/main/README.md) · [English](https://github.com/haoran37/dsh-better-voice/blob/main/README.en.md)
 
-![版本](https://img.shields.io/badge/version-1.0.0-52634E)
+![版本](https://img.shields.io/npm/v/dsh-better-voice?color=52634E)
 ![Harness](https://img.shields.io/badge/Harness-0.2.2--rc.3-565A51)
 [![Apache 2.0](https://img.shields.io/badge/license-Apache--2.0-C76942)](https://github.com/haoran37/dsh-better-voice/blob/main/LICENSE)
 
@@ -61,10 +61,10 @@ dsh plugin --profile web update dsh-better-voice@latest
 <details>
 <summary>使用本地安装包</summary>
 
-下载 `dsh-better-voice-1.0.0.tgz` 后运行：
+下载 `dsh-better-voice-1.0.1.tgz` 后运行：
 
 ```sh
-dsh plugin --profile web add ./dsh-better-voice-1.0.0.tgz
+dsh plugin --profile web add ./dsh-better-voice-1.0.1.tgz
 ```
 
 </details>

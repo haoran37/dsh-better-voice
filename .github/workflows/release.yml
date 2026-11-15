@@ -94,21 +94,8 @@ jobs:
       - name: Check whether this version is already published
         id: npm
         run: node scripts/release.mjs npm-status
-      # First publication uses the repository secret NPM_TOKEN.
-      # After configuring an npm trusted publisher for release.yml / environment npm,
-      # set the repository variable NPM_AUTH_MODE=trusted to use OIDC instead.
-      - name: Publish with npm Access Token
-        if: steps.npm.outputs.exists != 'true' && vars.NPM_AUTH_MODE != 'trusted'
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-        run: |
-          if [ -z "$NODE_AUTH_TOKEN" ]; then
-            echo '::error::Add the NPM_TOKEN repository Actions secret before pushing a release tag.'
-            exit 1
-          fi
-          npm publish "$PACKAGE_FILE" --access public --ignore-scripts --provenance --tag "$DIST_TAG"
       - name: Publish with npm trusted publishing
-        if: steps.npm.outputs.exists != 'true' && vars.NPM_AUTH_MODE == 'trusted'
+        if: steps.npm.outputs.exists != 'true'
         run: npm publish "$PACKAGE_FILE" --access public --ignore-scripts --provenance --tag "$DIST_TAG"
       - name: Publish the GitHub release
         env:

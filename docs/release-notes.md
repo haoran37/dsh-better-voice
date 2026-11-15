@@ -1,4 +1,6 @@
-# 更好的语音输入 1.0.0
+# 更好的语音输入 1.0.1
+
+本次补丁完善 npm Trusted Publisher 自动发布流程。
 
 使用 DeepSeek 原生语音识别 API，把口述变成清晰的文字。复用 Harness 凭据与模型，无需下载本地模型或部署额外语音服务。采用 Apache License 2.0。
 
