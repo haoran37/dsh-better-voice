@@ -1,8 +1,8 @@
 # 更新记录
 
-## 1.0.1
+## 1.0.2
 
-发行流程改用 npm Trusted Publisher，通过 GitHub Actions 自动构建并发布安装包、源码与校验值。
+发行流程改用 npm Trusted Publisher，修正发行包路径并加入发布预检；通过 GitHub Actions 自动构建并发布安装包、源码与校验值。
 
 ## 1.0.0
 

@@ -34,6 +34,7 @@ jobs:
           mkdir -p release
           npm pack --ignore-scripts --pack-destination release
           node scripts/audit-package.mjs
+          npm publish ./release/*.tgz --access public --ignore-scripts --dry-run
       - name: Build the source archive
         shell: pwsh
         run: ./scripts/package-source.ps1

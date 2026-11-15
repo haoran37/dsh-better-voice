@@ -61,10 +61,10 @@ dsh plugin --profile web update dsh-better-voice@latest
 <details>
 <summary>使用本地安装包</summary>
 
-下载 `dsh-better-voice-1.0.1.tgz` 后运行：
+下载 `dsh-better-voice-1.0.2.tgz` 后运行：
 
 ```sh
-dsh plugin --profile web add ./dsh-better-voice-1.0.1.tgz
+dsh plugin --profile web add ./dsh-better-voice-1.0.2.tgz
 ```
 
 </details>

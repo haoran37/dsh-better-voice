@@ -61,10 +61,10 @@ Replace `web` with your profile. This release targets **Harness 0.2.2-rc.3**; CL
 <details>
 <summary>Install a local package</summary>
 
-Download `dsh-better-voice-1.0.1.tgz`, then run:
+Download `dsh-better-voice-1.0.2.tgz`, then run:
 
 ```sh
-dsh plugin --profile web add ./dsh-better-voice-1.0.1.tgz
+dsh plugin --profile web add ./dsh-better-voice-1.0.2.tgz
 ```
 
 </details>
