@@ -1,6 +1,6 @@
-# 更好的语音输入 1.0.2
+# 更好的语音输入 1.0.3
 
-本次补丁完善 npm Trusted Publisher 自动发布流程。
+本版适配 DeepSeek Harness **0.2.2-rc.5**。
 
 使用 DeepSeek 原生语音识别 API，把口述变成清晰的文字。复用 Harness 凭据与模型，无需下载本地模型或部署额外语音服务。采用 Apache License 2.0。
 
@@ -16,6 +16,6 @@
 dsh plugin --profile web add dsh-better-voice
 ```
 
-适配 Harness **0.2.2-rc.3**，需要有效的 `DEEPSEEK_API_KEY`。命令行方式需要 Node.js **≥ 22.12**，将 `web` 换成自己的 profile。
+需要有效的 `DEEPSEEK_API_KEY`。命令行方式需要 Node.js **≥ 24.9.0**，将 `web` 换成自己的 profile。
 
 附件同时提供 `.tgz` 本地安装包、源码 ZIP 和 SHA-256 校验值。使用与配置见 README。

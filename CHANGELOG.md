@@ -1,5 +1,9 @@
 # 更新记录
 
+## 1.0.3
+
+适配 DeepSeek Harness **0.2.2-rc.5**。命令行需要 Node.js **≥ 24.9.0**。
+
 ## 1.0.2
 
 发行流程改用 npm Trusted Publisher，修正发行包路径并加入发布预检；通过 GitHub Actions 自动构建并发布安装包、源码与校验值。

@@ -3,7 +3,7 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { ensureShowcaseAudio } from './showcase-audio.mjs'
 import { openVoiceCenter } from './qa-ui.mjs'
-import { VERSION } from './project-meta.mjs'
+import { manifest, VERSION } from './project-meta.mjs'
 import { captureFrames } from './capture-frames.mjs'
 
 const url = process.env.HARNESS_URL
@@ -100,7 +100,7 @@ try {
   await images.getByRole('tab', { name: '偏好', exact: true }).click(); await expect(images.getByLabel('推理强度', { exact: true })).toBeEnabled()
   await panelShot(images, '[data-vf-preferences]', 'media/preferences.png')
   await images.getByRole('tab', { name: '词典', exact: true }).click(); await expect(images.locator('.vf-term-card')).toHaveCount(0)
-  report = { version: VERSION, at: new Date().toISOString(), host: '0.2.2-rc.3', audio, marks, boxes, raw: record.raw, output, recordedMs: record.durationMs, realAsr: true, realOptimization: true, singleInsertion: true, errors, ok: errors.length === 0 }
+  report = { version: VERSION, at: new Date().toISOString(), host: manifest.engines.dsh, audio, marks, boxes, raw: record.raw, output, recordedMs: record.durationMs, realAsr: true, realOptimization: true, singleInsertion: true, errors, ok: errors.length === 0 }
   if (errors.length) throw new Error(errors.join('; '))
   console.log(JSON.stringify({ version: VERSION, durationMs: audio.speechMs, raw: record.raw, output, errors }, null, 2))
 } catch (error) {

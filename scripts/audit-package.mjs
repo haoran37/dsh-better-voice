@@ -35,7 +35,7 @@ export async function auditPackage(file = `release/${manifest.name}-${VERSION}.t
     if (!files.has('package/' + name)) throw new Error('Missing ' + name)
   }
   const packed = JSON.parse(files.get('package/package.json').toString())
-  if (packed.name !== manifest.name || packed.version !== VERSION || packed.engines.dsh !== '0.2.2-rc.3') throw new Error('Package metadata mismatch')
+  if (packed.name !== manifest.name || packed.version !== VERSION || packed.engines?.dsh !== manifest.engines.dsh || packed.engines?.node !== manifest.engines.node) throw new Error('Package metadata mismatch')
   if (packed.license !== 'Apache-2.0' || !files.get('package/LICENSE').toString().includes('Version 2.0, January 2004')) throw new Error('Apache 2.0 license is required')
   if (!packed.dsh?.bundle?.patch || !packed.keywords?.includes('dsh-plugin')) throw new Error('Missing Harness plugin metadata')
   const description = JSON.parse(files.get('package/locale/zh.json').toString()).meta.description

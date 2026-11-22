@@ -30,9 +30,12 @@ for (const file of documents) {
     links++
   }
 }
-check('Current name, version and pinned host', manifest.name === 'dsh-better-voice' && /^\d+\.\d+\.\d+$/.test(VERSION) && manifest.engines.dsh === '0.2.2-rc.3')
+check('Current package name and version', manifest.name === 'dsh-better-voice' && /^\d+\.\d+\.\d+$/.test(VERSION))
 const lock = JSON.parse(await readFile('package-lock.json', 'utf8'))
-check('Lockfile version matches', lock.version === VERSION && lock.packages[''].version === VERSION)
+check('Lockfile version and runtime requirements match', lock.version === VERSION && lock.packages[''].version === VERSION && lock.packages[''].engines.dsh === manifest.engines.dsh && lock.packages[''].engines.node === manifest.engines.node)
+const hostVersion = manifest.engines.dsh
+const sdkDependencies = [manifest.devDependencies, manifest.peerDependencies].flatMap(dependencies => Object.entries(dependencies).filter(([name]) => /^@deepseek-ai\/dsh(?:-|$)/.test(name)))
+check('Harness SDK dependencies match the pinned host', /^\d+\.\d+\.\d+(?:-[\w.-]+)?$/.test(hostVersion) && sdkDependencies.every(([name, version]) => version === hostVersion && lock.packages['node_modules/' + name]?.version === hostVersion))
 check('Apache license and plugin discovery metadata', manifest.license === 'Apache-2.0' && lock.packages[''].license === 'Apache-2.0' && manifest.dsh?.bundle?.patch === './cordis.patch.yml' && manifest.keywords.includes('dsh-plugin'))
 const ico = await readFile('icon.ico')
 check('ICO contains seven resolutions', ico.readUInt16LE(0) === 0 && ico.readUInt16LE(2) === 1 && ico.readUInt16LE(4) === 7)
