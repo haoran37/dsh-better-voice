@@ -56,15 +56,15 @@ dsh plugin --profile web add dsh-better-voice
 dsh plugin --profile web update dsh-better-voice@latest
 ```
 
-将 `web` 换成自己的 profile。本版适配 **Harness 0.2.2-rc.5**，命令行需要 **Node.js ≥ 24.9.0**。
+将 `web` 换成自己的 profile。本版适配 **Harness 0.3.0-rc.4**，也支持 **0.2.2-rc.3** 起的 0.2 系列，以及 **0.3.0-rc.1** 起的 0.3 系列。0.2.3 的 alpha 版可用。命令行的 Node.js 要求取决于所用的 Harness 版本。
 
 <details>
 <summary>使用本地安装包</summary>
 
-下载 `dsh-better-voice-1.0.3.tgz` 后运行：
+下载 `dsh-better-voice-1.0.4.tgz` 后运行：
 
 ```sh
-dsh plugin --profile web add ./dsh-better-voice-1.0.3.tgz
+dsh plugin --profile web add ./dsh-better-voice-1.0.4.tgz
 ```
 
 </details>

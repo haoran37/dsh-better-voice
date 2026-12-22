@@ -1,4 +1,4 @@
-import { manifest, VERSION } from './project-meta.mjs'
+import { HARNESS_BUILD_VERSION, VERSION } from './project-meta.mjs'
 import { chromium, expect } from '@playwright/test'
 import { openVoiceCenter, expectNoVoiceSettings } from './qa-ui.mjs'
 import { writeFile } from 'node:fs/promises'
@@ -28,6 +28,6 @@ try {
   await expect(page.locator('.vf-prompt-preview')).toContainText('本地场景库，每次选用一份')
   await page.getByRole('tab', { name: '洞察', exact: true }).click()
   expect(errors).toHaveLength(0)
-  await writeFile('artifacts/demo-smoke.json', JSON.stringify({ version: VERSION, at: new Date().toISOString(), host: manifest.engines.dsh, installedTarball: true, tabs: 4, changedDrafts: false, changedPreferences: false, preferences, errors, ok: true }, null, 2))
+  await writeFile('artifacts/demo-smoke.json', JSON.stringify({ version: VERSION, at: new Date().toISOString(), host: HARNESS_BUILD_VERSION, installedTarball: true, tabs: 4, changedDrafts: false, changedPreferences: false, preferences, errors, ok: true }, null, 2))
   console.log('Installed package on existing demo: PASS (four pages; drafts and preferences untouched)')
 } finally { await context.close(); await browser.close() }

@@ -1,5 +1,7 @@
 import { BlockAssembler, createUserMessage, createAssistantMessage, ReasoningEffortId, type LlmRuntime, type RequestMessage } from '@deepseek-ai/dsh-llm'
-import { SessionId, foldSurface, deriveEventMessage, type SessionStore } from '@deepseek-ai/dsh-session'
+import * as sessionSdk from '@deepseek-ai/dsh-session'
+import { SessionId, deriveEventMessage, type SessionStore } from '@deepseek-ai/dsh-session'
+import type { foldSurface as foldSessionSurface } from '@deepseek-ai/dsh-session-store'
 import { configurationKey, processingOptions, fallbackPlan, type OptimizationPlan, type DraftContext, type ModelChoice, type ModelCapabilities, type PreparedProcessing, type Preferences, type PolishRequest, type PolishResult, type ProcessingOptions } from '../shared.js'
 import { polishInput, systemPrompt, promptInputBudget, exampleInput, type ContextMessage } from '../prompt.js'
 import { ROUTING_SYSTEM, ROUTING_EXAMPLES, examplesFor, parsePlan, validPlan, type VoiceExample } from '../prompt-library.js'
@@ -7,6 +9,10 @@ import { ProviderFailure, withoutRepeatedContext } from './deepseek.js'
 
 declare module '@deepseek-ai/dsh-llm' { interface MessageSourceMap { 'better-voice': { kind: 'better-voice' } } }
 declare module '@deepseek-ai/dsh-llm/types' { interface LlmRequestPurposeMap { 'better-voice-polish': true; 'better-voice-analyze': true } }
+
+// Older Harness builds expose the same history projection on dsh-session.
+const legacySessionSdk = sessionSdk as typeof sessionSdk & { foldSurface?: typeof foldSessionSurface }
+const foldSurface = legacySessionSdk.foldSurface ?? (await import('@deepseek-ai/dsh-session-store')).foldSurface
 
 export class Polisher {
   private catalog?: { at: number; value: ModelChoice[] }

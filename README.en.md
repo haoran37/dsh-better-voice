@@ -56,15 +56,15 @@ Update to the latest version:
 dsh plugin --profile web update dsh-better-voice@latest
 ```
 
-Replace `web` with your profile. This release targets **Harness 0.2.2-rc.5** and requires **Node.js ≥ 24.9.0** for CLI use.
+Replace `web` with your profile. This release supports **Harness 0.3.0-rc.4**, the 0.2 line from **0.2.2-rc.3** (including 0.2.3 alphas), and the 0.3 line from **0.3.0-rc.1**. Follow your Harness version's Node.js requirements for CLI use.
 
 <details>
 <summary>Install a local package</summary>
 
-Download `dsh-better-voice-1.0.3.tgz`, then run:
+Download `dsh-better-voice-1.0.4.tgz`, then run:
 
 ```sh
-dsh plugin --profile web add ./dsh-better-voice-1.0.3.tgz
+dsh plugin --profile web add ./dsh-better-voice-1.0.4.tgz
 ```
 
 </details>

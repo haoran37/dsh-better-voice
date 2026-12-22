@@ -3,6 +3,8 @@ import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { resolve, join, dirname, basename } from 'node:path'
 import { execFileSync } from 'node:child_process'
+import semver from 'semver'
+import { manifest } from '../scripts/project-meta.mjs'
 import { releaseInfo, assertMainCommit, publishedState } from '../scripts/release.mjs'
 
 describe('tag-driven package publishing', () => {
@@ -18,6 +20,22 @@ describe('tag-driven package publishing', () => {
   it('permits a rerun only when published bytes match', () => {
     expect(publishedState(200, { dist: { integrity: 'sha512-same' } }, 'sha512-same')).toBe(true)
     expect(() => publishedState(200, { dist: { integrity: 'sha512-other' } }, 'sha512-same')).toThrow(/different bytes/)
+  })
+})
+
+describe('published Harness compatibility', () => {
+  const sdkPeers = Object.entries(manifest.peerDependencies).filter(([name]) => name.startsWith('@deepseek-ai/dsh-'))
+
+  // DSH includes prereleases in its range checks. npm also requires an explicit prerelease for each tuple in a peer range.
+  it.each(['0.2.2-rc.3', '0.2.2-rc.5', '0.2.3-alpha.4', '0.3.0-rc.1', '0.3.0-rc.4', '0.3.0-rc.5'])('admits DSH %s through both the host and npm', version => {
+    expect(semver.satisfies(version, manifest.engines.dsh, { includePrerelease: true })).toBe(true)
+    for (const [name, range] of sdkPeers) {
+      expect(semver.satisfies(version, range), `${name} must accept ${version}`).toBe(true)
+    }
+  })
+
+  it.each(['0.2.2-rc.2', '0.3.0-alpha.1', '0.4.0-rc.1'])('keeps DSH %s outside the supported release lines', version => {
+    expect(semver.satisfies(version, manifest.engines.dsh, { includePrerelease: true })).toBe(false)
   })
 })
 

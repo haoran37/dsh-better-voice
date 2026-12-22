@@ -2,7 +2,8 @@ import { readFile, writeFile, readdir, stat, mkdir } from 'node:fs/promises'
 import { resolve, dirname, relative } from 'node:path'
 import { inflateRawSync } from 'node:zlib'
 import { createHash } from 'node:crypto'
-import { manifest, VERSION } from './project-meta.mjs'
+import semver from 'semver'
+import { HARNESS_BUILD_VERSION, manifest, VERSION } from './project-meta.mjs'
 import { auditPackage, assertPublic } from './audit-package.mjs'
 
 const root = resolve('.'), checks = []
@@ -33,9 +34,14 @@ for (const file of documents) {
 check('Current package name and version', manifest.name === 'dsh-better-voice' && /^\d+\.\d+\.\d+$/.test(VERSION))
 const lock = JSON.parse(await readFile('package-lock.json', 'utf8'))
 check('Lockfile version and runtime requirements match', lock.version === VERSION && lock.packages[''].version === VERSION && lock.packages[''].engines.dsh === manifest.engines.dsh && lock.packages[''].engines.node === manifest.engines.node)
-const hostVersion = manifest.engines.dsh
-const sdkDependencies = [manifest.devDependencies, manifest.peerDependencies].flatMap(dependencies => Object.entries(dependencies).filter(([name]) => /^@deepseek-ai\/dsh(?:-|$)/.test(name)))
-check('Harness SDK dependencies match the pinned host', /^\d+\.\d+\.\d+(?:-[\w.-]+)?$/.test(hostVersion) && sdkDependencies.every(([name, version]) => version === hostVersion && lock.packages['node_modules/' + name]?.version === hostVersion))
+const isHarnessSdk = ([name]) => /^@deepseek-ai\/dsh(?:-|$)/.test(name)
+const buildSdk = Object.entries(manifest.devDependencies).filter(isHarnessSdk)
+const runtimeSdk = Object.entries(manifest.peerDependencies).filter(isHarnessSdk)
+check('Build SDK packages are pinned and locked together', semver.valid(HARNESS_BUILD_VERSION) && buildSdk.every(([name, version]) =>
+  version === HARNESS_BUILD_VERSION && lock.packages[`node_modules/${name}`]?.version === version))
+check('The published host range includes the build SDK', semver.satisfies(HARNESS_BUILD_VERSION, manifest.engines.dsh))
+check('Runtime SDK peers use the published host range', runtimeSdk.every(([name, range]) =>
+  range === manifest.engines.dsh && lock.packages[''].peerDependencies[name] === range))
 check('Apache license and plugin discovery metadata', manifest.license === 'Apache-2.0' && lock.packages[''].license === 'Apache-2.0' && manifest.dsh?.bundle?.patch === './cordis.patch.yml' && manifest.keywords.includes('dsh-plugin'))
 const ico = await readFile('icon.ico')
 check('ICO contains seven resolutions', ico.readUInt16LE(0) === 0 && ico.readUInt16LE(2) === 1 && ico.readUInt16LE(4) === 7)
